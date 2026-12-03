@@ -3,6 +3,8 @@ package dev.ktledger.persistence.service
 import dev.ktledger.domain.AccountId
 import dev.ktledger.domain.AccountNotFoundException
 import dev.ktledger.domain.AccountStateException
+import dev.ktledger.domain.LedgerException
+import dev.ktledger.domain.ValidationException
 import dev.ktledger.domain.account.Account
 import dev.ktledger.domain.account.AccountCode
 import dev.ktledger.domain.account.AccountType
@@ -24,6 +26,15 @@ data class NewAccount(
     val type: AccountType,
     val currency: Currency,
     val parentId: AccountId? = null,
+)
+
+/** One row of a chart-of-accounts import; the parent is referenced by code. */
+data class ChartRow(
+    val code: AccountCode,
+    val name: String,
+    val type: AccountType,
+    val currency: Currency,
+    val parentCode: AccountCode? = null,
 )
 
 @Service
@@ -48,6 +59,27 @@ class AccountService(
             )
         ChartOfAccountsRules.validateParent(account, command.parentId?.let(accounts::findById), accounts::findById)
         return accounts.insert(account)
+    }
+
+    /**
+     * Creates all rows or none. Parents may be existing accounts or rows earlier in the same import;
+     * failures name the 1-based row so large files can be fixed quickly.
+     */
+    fun importChart(rows: List<ChartRow>): List<Account> {
+        if (rows.isEmpty()) throw ValidationException("Import contains no accounts")
+        if (rows.size > MAX_IMPORT_ROWS) throw ValidationException("Import is limited to $MAX_IMPORT_ROWS accounts")
+        val created = mutableMapOf<AccountCode, Account>()
+        return rows.mapIndexed { index, row ->
+            try {
+                val parent =
+                    row.parentCode?.let { code ->
+                        created[code] ?: accounts.findByCode(code) ?: throw AccountNotFoundException(code.value)
+                    }
+                create(NewAccount(row.code, row.name, row.type, row.currency, parent?.id)).also { created[it.code] = it }
+            } catch (e: LedgerException) {
+                throw ValidationException("row ${index + 1}: ${e.message}", e)
+            }
+        }
     }
 
     @Transactional(readOnly = true)
@@ -93,5 +125,9 @@ class AccountService(
             throw VersionConflictException("Account ${account.code}", expectedVersion, account.version)
         }
         return account
+    }
+
+    companion object {
+        const val MAX_IMPORT_ROWS = 5_000
     }
 }

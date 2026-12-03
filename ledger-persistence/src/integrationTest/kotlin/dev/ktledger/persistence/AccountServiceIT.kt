@@ -9,6 +9,7 @@ import dev.ktledger.domain.account.AccountStatus
 import dev.ktledger.domain.account.AccountType
 import dev.ktledger.persistence.repository.AccountFilter
 import dev.ktledger.persistence.repository.AccountRepository
+import dev.ktledger.persistence.service.ChartRow
 import dev.ktledger.persistence.service.NewAccount
 import dev.ktledger.persistence.service.PostingService
 import io.kotest.assertions.throwables.shouldThrow
@@ -101,6 +102,42 @@ class AccountServiceIT : IntegrationTestSupport() {
         accountService.close(child.id, null).status shouldBe AccountStatus.CLOSED
         accountService.close(cash.id, null).status shouldBe AccountStatus.CLOSED
         accountService.reopen(cash.id, null).status shouldBe AccountStatus.ACTIVE
+    }
+
+    @Test
+    fun `imports a chart of accounts with parents defined in the same file`() {
+        val usd = Currency.getInstance("USD")
+        account("1000", AccountType.ASSET)
+        val imported =
+            accountService.importChart(
+                listOf(
+                    ChartRow(AccountCode("1100"), "Receivables", AccountType.ASSET, usd, AccountCode("1000")),
+                    ChartRow(AccountCode("1110"), "Trade receivables", AccountType.ASSET, usd, AccountCode("1100")),
+                    ChartRow(AccountCode("4000"), "Sales", AccountType.INCOME, usd),
+                ),
+            )
+        imported.map { it.code.value } shouldContainExactly listOf("1100", "1110", "4000")
+        imported[1].parentId shouldBe imported[0].id
+    }
+
+    @Test
+    fun `a failing import row rolls back the whole import`() {
+        val usd = Currency.getInstance("USD")
+        val error =
+            shouldThrow<ValidationException> {
+                accountService.importChart(
+                    listOf(
+                        ChartRow(AccountCode("1000"), "Cash", AccountType.ASSET, usd),
+                        ChartRow(AccountCode("2100"), "Bad parent", AccountType.LIABILITY, usd, AccountCode("1000")),
+                    ),
+                )
+            }
+        error.message shouldBe "row 2: Parent account 1000 is ASSET but child is LIABILITY"
+        accountService.list() shouldBe emptyList()
+        shouldThrow<ValidationException> { accountService.importChart(emptyList()) }
+        shouldThrow<ValidationException> {
+            accountService.importChart(listOf(ChartRow(AccountCode("1100"), "Orphan", AccountType.ASSET, usd, AccountCode("9999"))))
+        }.message shouldBe "row 1: Account 9999 does not exist"
     }
 
     @Test

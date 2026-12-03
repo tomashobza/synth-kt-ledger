@@ -178,6 +178,20 @@ class LedgerApiIT : ApiIntegrationTest() {
     }
 
     @Test
+    fun `chart of accounts csv import is all or nothing`() {
+        val csv = "code,name,type,currency,parent_code\r\n1000,Assets,ASSET,USD,\r\n1010,\"Cash, petty\",ASSET,USD,1000\r\n"
+        val imported = call(HttpMethod.POST, "/api/v1/accounts/import", csv, mapOf("Content-Type" to "text/csv"))
+        imported.status shouldBe 201
+        imported.json[1]["parentId"] shouldBe imported.json[0]["id"]
+
+        val broken = "code,name,type,currency,parent_code\n2000,Loans,LIABILITY,USD,\n2010,Bad,LIABILITY,USD,1000\n"
+        val failed = call(HttpMethod.POST, "/api/v1/accounts/import", broken, mapOf("Content-Type" to "text/csv"))
+        failed.status shouldBe 400
+        failed.json["detail"].asText() shouldContain "row 2"
+        get("/api/v1/accounts").json.size() shouldBe 2
+    }
+
+    @Test
     fun `operational endpoints`() {
         val health = get("/actuator/health")
         health.status shouldBe 200

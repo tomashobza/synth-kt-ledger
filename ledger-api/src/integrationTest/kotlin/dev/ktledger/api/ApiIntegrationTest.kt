@@ -77,7 +77,10 @@ abstract class ApiIntegrationTest {
         headers: Map<String, String> = emptyMap(),
     ): ApiResponse {
         val spec = client.method(method).uri(path).headers { h -> headers.forEach(h::set) }
-        if (body != null) spec.contentType(MediaType.APPLICATION_JSON).body(if (body is String) body else mapper.writeValueAsString(body))
+        if (body != null) {
+            if (HttpHeaders.CONTENT_TYPE !in headers) spec.contentType(MediaType.APPLICATION_JSON)
+            spec.body(if (body is String) body else mapper.writeValueAsString(body))
+        }
         return spec.exchange { _, response ->
             ApiResponse(response.statusCode.value(), response.headers, response.bodyTo(String::class.java) ?: "", mapper)
         }!!

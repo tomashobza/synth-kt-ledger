@@ -1,11 +1,13 @@
 package dev.ktledger.api.web
 
+import dev.ktledger.api.csv.CsvReader
 import dev.ktledger.api.dto.AccountResponse
 import dev.ktledger.api.dto.BalanceResponse
 import dev.ktledger.api.dto.CreateAccountRequest
 import dev.ktledger.api.dto.RenameAccountRequest
 import dev.ktledger.api.dto.StatementResponse
 import dev.ktledger.domain.AccountId
+import dev.ktledger.domain.ValidationException
 import dev.ktledger.domain.account.Account
 import dev.ktledger.domain.account.AccountCode
 import dev.ktledger.domain.account.AccountStatus
@@ -14,12 +16,14 @@ import dev.ktledger.domain.money.Money
 import dev.ktledger.persistence.repository.AccountFilter
 import dev.ktledger.persistence.service.AccountService
 import dev.ktledger.persistence.service.BalanceService
+import dev.ktledger.persistence.service.ChartRow
 import dev.ktledger.persistence.service.NewAccount
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.tags.Tag
 import jakarta.validation.Valid
 import org.springframework.format.annotation.DateTimeFormat
 import org.springframework.http.HttpHeaders
+import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PatchMapping
@@ -65,6 +69,35 @@ class AccountController(
                 .buildAndExpand(account.id.value)
                 .toUri()
         return ResponseEntity.created(location).withVersion(account)
+    }
+
+    @PostMapping("/import", consumes = ["text/csv"])
+    @Operation(summary = "Import a chart of accounts from CSV (code,name,type,currency,parent_code); all rows or none")
+    fun import(
+        @RequestBody csv: String,
+    ): ResponseEntity<List<AccountResponse>> {
+        val rows = CsvReader.parse(csv)
+        if (rows.isEmpty() || rows.first().map { it.trim().lowercase() } != IMPORT_HEADER) {
+            throw ValidationException("CSV must start with the header ${IMPORT_HEADER.joinToString(",")}")
+        }
+        val chart =
+            rows.drop(1).mapIndexed { index, cells ->
+                if (cells.size != IMPORT_HEADER.size) {
+                    throw ValidationException("row ${index + 1}: expected ${IMPORT_HEADER.size} columns but found ${cells.size}")
+                }
+                val cell = IMPORT_HEADER.zip(cells.map(String::trim)).toMap()
+                val type = cell.getValue("type")
+                ChartRow(
+                    code = AccountCode(cell.getValue("code")),
+                    name = cell.getValue("name"),
+                    type =
+                        AccountType.entries.firstOrNull { it.name == type.uppercase() }
+                            ?: throw ValidationException("row ${index + 1}: unknown account type '$type'"),
+                    currency = Money.currency(cell.getValue("currency")),
+                    parentCode = cell.getValue("parent_code").ifEmpty { null }?.let(::AccountCode),
+                )
+            }
+        return ResponseEntity.status(HttpStatus.CREATED).body(accounts.importChart(chart).map(AccountResponse::of))
     }
 
     @GetMapping
@@ -124,4 +157,8 @@ class AccountController(
 
     private fun ResponseEntity.BodyBuilder.withVersion(account: Account): ResponseEntity<AccountResponse> =
         eTag(Versioning.etag(account.version)).body(AccountResponse.of(account))
+
+    private companion object {
+        val IMPORT_HEADER = listOf("code", "name", "type", "currency", "parent_code")
+    }
 }
