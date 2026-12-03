@@ -8,3 +8,7 @@ dependencies {
     implementation(libs.ktlint.gradle.plugin)
     implementation(libs.detekt.gradle.plugin)
 }
+
+dependencyLocking {
+    lockAllConfigurations()
+}

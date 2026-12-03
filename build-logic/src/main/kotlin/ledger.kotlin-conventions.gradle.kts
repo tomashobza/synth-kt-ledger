@@ -11,6 +11,21 @@ plugins {
 
 val libs = the<VersionCatalogsExtension>().named("libs")
 
+dependencyLocking {
+    lockAllConfigurations()
+}
+
+// Regenerate lockfiles after a dependency change: ./gradlew resolveAndLockAll --write-locks
+tasks.register("resolveAndLockAll") {
+    notCompatibleWithConfigurationCache("resolves configurations at execution time")
+    doFirst {
+        require(gradle.startParameter.isWriteDependencyLocks) { "run with --write-locks" }
+    }
+    doLast {
+        configurations.filter { it.isCanBeResolved }.forEach { it.resolve() }
+    }
+}
+
 kotlin {
     jvmToolchain(21)
     compilerOptions {

@@ -124,6 +124,10 @@ Always use the Gradle wrapper (`./gradlew`, Gradle 9.9.3); never use a system Gr
 
 Notes:
 
+- Dependency versions come from `gradle/libs.versions.toml` and the Spring Boot BOM, and are pinned
+  by Gradle lockfiles (`*/gradle.lockfile`). After changing a dependency, run
+  `./gradlew resolveAndLockAll --write-locks` (and `cd build-logic && ../gradlew dependencies --write-locks`
+  when you change a build plugin).
 - `ledger-domain` fails `check` if its line coverage drops below 90 %.
 - Integration tests live in each module's `src/integrationTest` (a Gradle JVM test suite). They
   start `postgres:17-alpine` through Testcontainers. Testcontainers finds Docker through the
