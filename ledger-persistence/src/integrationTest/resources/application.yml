@@ -1,0 +1,6 @@
+ledger:
+  functional-currency: USD
+  retained-earnings-account-code: "3900"
+spring:
+  flyway:
+    locations: classpath:db/migration

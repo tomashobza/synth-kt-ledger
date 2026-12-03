@@ -4,7 +4,7 @@ package dev.ktledger.domain
  * Base type for every rule violation the domain can report. [code] is stable and machine readable;
  * the API maps it to a problem+json `type`.
  */
-sealed class LedgerException(
+abstract class LedgerException(
     val code: String,
     message: String,
     cause: Throwable? = null,
@@ -67,4 +67,5 @@ class EntryNotFoundException(
 
 class EntryAlreadyReversedException(
     val reference: String,
-) : LedgerException("entry-already-reversed", "Journal entry $reference has already been reversed")
+    cause: Throwable? = null,
+) : LedgerException("entry-already-reversed", "Journal entry $reference has already been reversed", cause)
