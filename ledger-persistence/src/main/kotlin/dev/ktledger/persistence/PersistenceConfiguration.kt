@@ -6,6 +6,7 @@ import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.ComponentScan
 import org.springframework.context.annotation.Configuration
 import java.time.Clock
+import java.time.Duration
 
 @Configuration(proxyBeanMethods = false)
 @ComponentScan
@@ -13,5 +14,10 @@ import java.time.Clock
 class PersistenceConfiguration {
     @Bean
     @ConditionalOnMissingBean
-    fun clock(): Clock = Clock.systemUTC()
+    // note: Postgres timestamptz keeps microseconds; a micro-tick clock makes returned values equal re-read ones
+    fun clock(): Clock = Clock.tick(Clock.systemUTC(), Duration.ofNanos(NANOS_PER_MICRO))
+
+    private companion object {
+        const val NANOS_PER_MICRO = 1_000L
+    }
 }

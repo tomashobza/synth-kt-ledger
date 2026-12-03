@@ -1,0 +1,37 @@
+name: kt-ledger
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: kt-ledger-postgres
+    environment:
+      POSTGRES_DB: ledger
+      POSTGRES_USER: ledger
+      POSTGRES_PASSWORD: ledger
+    ports:
+      - "5436:5432"
+    volumes:
+      - kt-ledger-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ledger -d ledger"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  app:
+    profiles: ["app"]
+    build: .
+    image: kt-ledger:local
+    container_name: kt-ledger-app
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      LEDGER_DB_URL: jdbc:postgresql://postgres:5432/ledger
+      LEDGER_DB_USER: ledger
+      LEDGER_DB_PASSWORD: ledger
+    ports:
+      - "9100:9100"
+
+volumes:
+  kt-ledger-pgdata:

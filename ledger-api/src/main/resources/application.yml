@@ -35,7 +35,8 @@ management:
     health:
       probes:
         enabled: true
-      show-details: always
+      show-components: always
+      show-details: never
   info:
     build:
       enabled: true
