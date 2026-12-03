@@ -1,0 +1,31 @@
+plugins {
+    id("ledger.integration-test")
+    alias(libs.plugins.kotlin.spring)
+    alias(libs.plugins.spring.boot)
+}
+
+description = "REST API for the ledger service"
+
+dependencies {
+    implementation(project(":ledger-persistence"))
+    implementation(libs.spring.boot.starter.web)
+    implementation(libs.spring.boot.starter.validation)
+    implementation(libs.spring.boot.starter.actuator)
+    implementation(libs.jackson.module.kotlin)
+    implementation(libs.jackson.datatype.jsr310)
+    implementation(libs.kotlin.reflect)
+    implementation(libs.springdoc.webmvc.ui)
+
+    testImplementation(libs.spring.boot.starter.test) {
+        exclude(module = "mockito-core")
+    }
+    testImplementation(libs.springmockk)
+}
+
+tasks.named<Jar>("jar") {
+    enabled = false
+}
+
+springBoot {
+    buildInfo()
+}

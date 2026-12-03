@@ -1,0 +1,24 @@
+# Overrides on top of detekt's default config (buildUponDefaultConfig = true).
+complexity:
+  LongParameterList:
+    constructorThreshold: 10
+    ignoreDefaultParameters: true
+    ignoreAnnotated: ['RestController', 'Configuration']
+  TooManyFunctions:
+    thresholdInClasses: 20
+    thresholdInFiles: 25
+    ignorePrivate: true
+style:
+  MagicNumber:
+    excludes: ['**/test/**', '**/integrationTest/**']
+    ignorePropertyDeclaration: true
+    ignoreCompanionObjectPropertyDeclaration: true
+  ReturnCount:
+    max: 4
+  ThrowsCount:
+    max: 4
+  MaxLineLength:
+    maxLineLength: 140
+naming:
+  FunctionNaming:
+    excludes: ['**/test/**', '**/integrationTest/**']
