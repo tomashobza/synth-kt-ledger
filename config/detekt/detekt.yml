@@ -22,3 +22,7 @@ style:
 naming:
   FunctionNaming:
     excludes: ['**/test/**', '**/integrationTest/**']
+performance:
+  SpreadOperator:
+    # note: runApplication(*args) at startup is the only spread call and runs once
+    active: false

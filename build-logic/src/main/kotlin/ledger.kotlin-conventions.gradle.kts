@@ -63,6 +63,8 @@ jacoco {
 
 tasks.withType<Test>().configureEach {
     useJUnitPlatform()
+    // note: mockk/byte-buddy attach an agent at runtime; this keeps JDK 21 from warning about it on every run
+    jvmArgs("-XX:+EnableDynamicAgentLoading", "-Xshare:off")
     testLogging {
         events("failed", "skipped")
         exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
