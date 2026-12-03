@@ -67,6 +67,7 @@ Main design choices:
 | `LEDGER_DB_USER` / `LEDGER_DB_PASSWORD` | `ledger` / `ledger` | DB credentials |
 | `LEDGER_FUNCTIONAL_CURRENCY` | `USD` | currency all entries must balance in |
 | `LEDGER_RETAINED_EARNINGS_CODE` | `3900` | equity account that period close posts into |
+| `LEDGER_FX_MAX_AGE_DAYS` | unset | reject FX rates older than this many days |
 | `PORT` | `9100` | HTTP port |
 
 ### API overview

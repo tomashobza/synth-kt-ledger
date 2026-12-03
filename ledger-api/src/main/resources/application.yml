@@ -25,6 +25,7 @@ spring:
 ledger:
   functional-currency: ${LEDGER_FUNCTIONAL_CURRENCY:USD}
   retained-earnings-account-code: ${LEDGER_RETAINED_EARNINGS_CODE:3900}
+  fx-max-age-days: ${LEDGER_FX_MAX_AGE_DAYS:}
 
 management:
   endpoints:

@@ -39,6 +39,9 @@ class PeriodRulesTest {
     fun `closed periods reject postings`() {
         PeriodRules.ensurePostable(jan)
         shouldThrow<PeriodClosedException> { PeriodRules.ensurePostable(jan.close(NOW, null)) }.period shouldBe "2026-01"
+        shouldThrow<PeriodClosedException> { PeriodRules.ensurePostable(jan, latestClosed = feb.period) }
+        shouldThrow<PeriodClosedException> { PeriodRules.ensurePostable(feb, latestClosed = feb.period) }
+        PeriodRules.ensurePostable(feb, latestClosed = jan.period)
     }
 
     @Test

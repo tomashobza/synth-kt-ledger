@@ -52,8 +52,7 @@ class PostingService(
         idempotencyKey: String? = null,
     ): PostingResult =
         idempotent(idempotencyKey, fingerprint(draft)) {
-            val period = periods.lockForPosting(YearMonth.from(draft.entryDate))
-            PeriodRules.ensurePostable(period)
+            PeriodRules.ensurePostable(periods.lockForPosting(YearMonth.from(draft.entryDate)), periods.latestClosed()?.period)
             val lineAccounts = accounts.findByIds(draft.lines.map { it.accountId }.toSet(), forShare = true)
             val currencies = lineAccounts.values.map { it.currency }.toSet() + properties.currency
             val book = FxRateBook(fxRates.findInvolving(currencies, draft.entryDate), properties.currency, properties.fxMaxAgeDays)
@@ -70,7 +69,7 @@ class PostingService(
             val original = journal.findById(id) ?: throw EntryNotFoundException(id.toString())
             if (journal.findReversalOf(id) != null) throw EntryAlreadyReversedException(id.toString())
             val date = entryDate ?: LocalDate.now(clock)
-            PeriodRules.ensurePostable(periods.lockForPosting(YearMonth.from(date)))
+            PeriodRules.ensurePostable(periods.lockForPosting(YearMonth.from(date)), periods.latestClosed()?.period)
             val lineAccounts = accounts.findByIds(original.lines.map { it.accountId }.toSet(), forShare = true)
             lineAccounts.values.firstOrNull { !it.isActive }?.let {
                 throw AccountNotPostableException(it.code.value, "account is closed")

@@ -134,6 +134,8 @@ class PostingServiceIT : IntegrationTestSupport() {
 
         periodService.close(YearMonth.of(2026, 2))
         shouldThrow<PeriodClosedException> { postingService.post(draft("2026-02-27", debit(cash, "1"), credit(sales, "1"))) }
+        shouldThrow<PeriodClosedException> { postingService.post(draft("2025-11-30", debit(cash, "1"), credit(sales, "1"))) }
+        postingService.post(draft("2026-03-01", debit(cash, "1"), credit(sales, "1"))).replayed shouldBe false
     }
 
     @Test

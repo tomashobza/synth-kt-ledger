@@ -17,9 +17,15 @@ import java.time.YearMonth
 class PeriodRepository(
     private val jdbc: JdbcClient,
 ) {
-    fun lockForPosting(period: YearMonth): AccountingPeriod = lock(period, "FOR SHARE")
+    fun lockForPosting(period: YearMonth): AccountingPeriod {
+        advisoryLock("pg_advisory_xact_lock_shared")
+        return lock(period, "FOR SHARE")
+    }
 
-    fun lockForClose(period: YearMonth): AccountingPeriod = lock(period, "FOR UPDATE")
+    fun lockForClose(period: YearMonth): AccountingPeriod {
+        advisoryLock("pg_advisory_xact_lock")
+        return lock(period, "FOR UPDATE")
+    }
 
     fun find(period: YearMonth): AccountingPeriod? =
         jdbc
@@ -57,6 +63,16 @@ class PeriodRepository(
         return period.copy(version = period.version + 1)
     }
 
+    // note: a ledger-wide lock, shared by postings and exclusive for close/reopen, so a posting into an
+    // earlier, never-materialised month cannot slip past a close that is deciding which months have activity
+    private fun advisoryLock(function: String) {
+        jdbc
+            .sql("SELECT $function(:key)")
+            .param("key", PERIOD_CLOSE_LOCK_KEY)
+            .query { _, _ -> Unit }
+            .single()
+    }
+
     private fun lock(
         period: YearMonth,
         mode: String,
@@ -73,6 +89,7 @@ class PeriodRepository(
     }
 
     private companion object {
+        const val PERIOD_CLOSE_LOCK_KEY = 0x6b746c6564676572L
         val MAPPER =
             RowMapper { rs, _ ->
                 AccountingPeriod(

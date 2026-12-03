@@ -12,9 +12,9 @@ import java.time.Duration
 @ComponentScan
 @EnableConfigurationProperties(LedgerProperties::class)
 class PersistenceConfiguration {
+    // note: Postgres timestamptz keeps microseconds; a micro-tick clock makes returned values equal re-read ones
     @Bean
     @ConditionalOnMissingBean
-    // note: Postgres timestamptz keeps microseconds; a micro-tick clock makes returned values equal re-read ones
     fun clock(): Clock = Clock.tick(Clock.systemUTC(), Duration.ofNanos(NANOS_PER_MICRO))
 
     private companion object {

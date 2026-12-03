@@ -77,7 +77,7 @@ data class JournalEntry(
         postedAt: Instant,
         description: String = "Reversal of ${this.id}: ${this.description}",
     ): JournalEntry {
-        if (reversalOf != null) throw ValidationException("Entry $id is itself a reversal and cannot be reversed again")
+        if (reversalOf != null) throw ValidationException("Entry ${this.id} is itself a reversal and cannot be reversed again")
         if (entryDate.isBefore(this.entryDate)) throw ValidationException("Reversal cannot be dated before the original entry")
         return copy(
             id = id,

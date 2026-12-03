@@ -44,14 +44,18 @@ data class AccountingPeriod(
 
 /**
  * Period close rules:
- * - nothing may be posted into a closed period;
+ * - nothing may be posted into a closed period, nor into any earlier month once a later one is closed;
  * - a period can only be closed after it has ended, and only once the previous period with any
  *   activity in the ledger is closed, so closes happen strictly in order;
  * - only the most recently closed period can be reopened, which keeps closed periods contiguous.
  */
 object PeriodRules {
-    fun ensurePostable(period: AccountingPeriod) {
+    fun ensurePostable(
+        period: AccountingPeriod,
+        latestClosed: YearMonth? = null,
+    ) {
         if (period.isClosed) throw PeriodClosedException(period.period.toString())
+        if (latestClosed != null && !period.period.isAfter(latestClosed)) throw PeriodClosedException(period.period.toString())
     }
 
     fun validateClose(
