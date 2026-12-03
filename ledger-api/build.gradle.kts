@@ -27,5 +27,8 @@ tasks.named<org.springframework.boot.gradle.tasks.bundling.BootJar>("bootJar") {
 }
 
 springBoot {
-    buildInfo()
+    buildInfo {
+        // note: a build timestamp would change the runtime classpath on every build and defeat the build cache for tests
+        excludes.set(setOf("time"))
+    }
 }
