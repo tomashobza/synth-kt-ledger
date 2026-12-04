@@ -27,4 +27,5 @@ value class EntryId(
         fun parse(text: String): EntryId = EntryId(UUID.fromString(text))
     }
 }
-// bench: 1796394372634
+
+// bench: 1796402971446
