@@ -28,4 +28,4 @@ value class EntryId(
     }
 }
 
-// bench: 1796404202587
+// bench: 1796404496419
